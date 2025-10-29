@@ -1,0 +1,195 @@
+# Product GraphQL Schema
+# Handles product catalog, categories, collections, and search
+
+# Product type
+type Product {
+  id: ID!
+  sku: String!
+  name: String!
+  slug: String!
+  description: String
+  shortDescription: String
+  basePrice: Money!
+  compareAtPrice: Money
+  costPrice: Money
+  isActive: Boolean!
+  isDigital: Boolean!
+  weight: Float
+  dimensions: ProductDimensions
+  images: [Image!]!
+  variants: [ProductVariant!]!
+  options: [ProductOptionGroup!]!
+  category: Category
+  collections: [Collection!]!
+  tags: [String!]!
+  seo: SEO
+  inventory: ProductInventory
+  createdAt: Time!
+  updatedAt: Time!
+}
+
+# Product dimensions
+type ProductDimensions {
+  length: Float
+  width: Float
+  height: Float
+  unit: String
+}
+
+# Product variant
+type ProductVariant {
+  id: ID!
+  sku: String!
+  slug: String!
+  name: String!
+  price: Money!
+  compareAtPrice: Money
+  costPrice: Money
+  isActive: Boolean!
+  weight: Float
+  dimensions: ProductDimensions
+  images: [Image!]!
+  options: [ProductOption!]!
+  inventory: ProductInventory
+  createdAt: Time!
+  updatedAt: Time!
+}
+
+# Product option
+type ProductOption {
+  id: ID!
+  name: String!
+  value: String!
+}
+
+# Product option group (for product-level options)
+type ProductOptionGroup {
+  name: String!
+  values: [String!]!
+}
+
+# Product inventory
+type ProductInventory {
+  trackQuantity: Boolean!
+  quantity: Int
+  allowBackorder: Boolean!
+  sku: String
+  barcode: String
+}
+
+# Category type
+type Category {
+  id: ID!
+  name: String!
+  slug: String!
+  description: String
+  image: Image
+  parent: Category
+  children: [Category!]!
+  products: [Product!]!
+  seo: SEO
+  isActive: Boolean!
+  sortOrder: Int
+  createdAt: Time!
+  updatedAt: Time!
+}
+
+# Collection type
+type Collection {
+  id: ID!
+  name: String!
+  slug: String!
+  description: String
+  image: Image
+  products: [Product!]!
+  seo: SEO
+  isActive: Boolean!
+  sortOrder: Int
+  createdAt: Time!
+  updatedAt: Time!
+}
+
+# SEO type
+type SEO {
+  title: String
+  description: String
+  keywords: [String!]!
+}
+
+# Product search input
+input ProductSearchInput {
+  query: String
+  category: String
+  collection: String
+  priceMin: Int
+  priceMax: Int
+  inStock: Boolean
+  tags: [String!]
+  sortBy: ProductSortBy = RELEVANCE
+  sortOrder: SortOrder = DESC
+  pagination: PaginationInput
+}
+
+enum ProductSortBy {
+  RELEVANCE
+  PRICE_LOW_TO_HIGH
+  PRICE_HIGH_TO_LOW
+  NEWEST
+  OLDEST
+  BEST_SELLING
+  ALPHABETICAL
+}
+
+
+input PriceRangeInput {
+  min: Int
+  max: Int
+}
+
+# Product search response
+type ProductSearchResponse {
+  products: [Product!]!
+  pagination: PaginationInfo!
+  filters: ProductFilters!
+  total: Int!
+}
+
+# Product filters
+type ProductFilters {
+  categories: [CategoryFilter!]!
+  collections: [CollectionFilter!]!
+  priceRange: PriceRangeFilter!
+  tags: [TagFilter!]!
+}
+
+type CategoryFilter {
+  id: ID!
+  name: String!
+  count: Int!
+}
+
+type CollectionFilter {
+  id: ID!
+  name: String!
+  count: Int!
+}
+
+type PriceRangeFilter {
+  min: Int!
+  max: Int!
+}
+
+type TagFilter {
+  name: String!
+  count: Int!
+}
+
+# Product queries
+extend type Query {
+  products(pagination: PaginationInput, filter: ProductFilterInput): [Product!]!
+  product(id: ID, slug: String): Product
+  categories(pagination: PaginationInput): [Category!]!
+  category(id: ID, slug: String): Category
+  collections(pagination: PaginationInput): [Collection!]!
+  collection(id: ID, slug: String): Collection
+}

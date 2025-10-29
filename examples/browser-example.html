@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PiShop Headless Client Example</title>
+  <script type="module">
+    // This example shows how to use the headless client in a vanilla HTML/JS environment
+    // In production, you'd import from a bundled version
+    
+    import { PiShopClient } from '../src/client/index.js';
+    
+    // Initialize client
+    const client = new PiShopClient({
+      apiUrl: 'http://api.pishop.lab:8000/graphql'
+    });
+    
+    // Helper to display products
+    function displayProducts(products) {
+      const container = document.getElementById('products');
+      container.innerHTML = products.map(p => `
+        <div style="border: 1px solid #ddd; padding: 1rem; margin: 1rem 0;">
+          <h3>${p.name}</h3>
+          <p>${p.description || ''}</p>
+          <p><strong>Price:</strong> ${p.basePrice.amount / 100} ${p.basePrice.currencyCode}</p>
+          <button onclick="addToCart('${p.id}')">Add to Cart</button>
+        </div>
+      `).join('');
+    }
+    
+    // Helper to display cart
+    function displayCart(cart) {
+      const container = document.getElementById('cart');
+      if (!cart || cart.items.length === 0) {
+        container.innerHTML = '<p>Cart is empty</p>';
+        return;
+      }
+      
+      container.innerHTML = `
+        <h3>Cart (${cart.totals.itemCount} items)</h3>
+        ${cart.items.map(item => `
+          <div style="border-bottom: 1px solid #eee; padding: 0.5rem 0;">
+            <strong>${item.product.name}</strong><br>
+            Quantity: ${item.quantity}<br>
+            Price: ${item.totalPrice.amount / 100} ${item.totalPrice.currencyCode}
+          </div>
+        `).join('')}
+        <p style="margin-top: 1rem;">
+          <strong>Total: ${cart.totals.total.amount / 100} ${cart.totals.total.currencyCode}</strong>
+        </p>
+      `;
+    }
+    
+    // Load products on page load
+    async function loadProducts() {
+      try {
+        const products = await client.getProducts({
+          filter: { isActive: true },
+          pagination: { page: 1, limit: 10 }
+        });
+        displayProducts(products);
+      } catch (error) {
+        console.error('Failed to load products:', error);
+        document.getElementById('products').innerHTML = 
+          `<p style="color: red;">Error: ${error.message}</p>`;
+      }
+    }
+    
+    // Load cart
+    async function loadCart() {
+      try {
+        const cart = await client.getCart();
+        displayCart(cart);
+      } catch (error) {
+        console.error('Failed to load cart:', error);
+      }
+    }
+    
+    // Add to cart
+    window.addToCart = async function(productId) {
+      try {
+        const result = await client.addToCart(productId, 1);
+        alert('Added to cart!');
+        displayCart(result.cart);
+      } catch (error) {
+        alert('Failed to add to cart: ' + error.message);
+      }
+    };
+    
+    // Initialize page
+    document.addEventListener('DOMContentLoaded', () => {
+      loadProducts();
+      loadCart();
+    });
+  </script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 2rem;
+    }
+    #cart {
+      position: sticky;
+      top: 2rem;
+      padding: 1rem;
+      border: 2px solid #333;
+      border-radius: 8px;
+      height: fit-content;
+    }
+  </style>
+</head>
+<body>
+  <h1>PiShop Headless Client Example</h1>
+  <p>This page demonstrates using the headless GraphQL client in vanilla JavaScript.</p>
+  
+  <div class="container">
+    <div>
+      <h2>Products</h2>
+      <div id="products">Loading...</div>
+    </div>
+    
+    <div>
+      <div id="cart">Loading cart...</div>
+    </div>
+  </div>
+</body>
+</html>
+
