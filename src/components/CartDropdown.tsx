@@ -44,6 +44,24 @@ export function CartDropdown({
     };
   }, [isOpen, onClose]);
 
+  // Free shipping detection and reasons
+  const appliedCoupons = cart?.appliedCoupons ?? [];
+  const freeShippingCoupons = appliedCoupons.filter(
+    (c) => c.includesFreeShipping || (c.shippingDiscount && c.shippingDiscount.amount > 0)
+  );
+  const subtotalAmount = cart?.totals?.subtotal?.amount ?? 0;
+  const shippingAmount = cart?.totals?.shipping?.amount ?? 0;
+  const freeByThreshold = subtotalAmount >= 20000;
+  const freeShippingActive = (shippingAmount === 0 && (subtotalAmount > 0 || freeShippingCoupons.length > 0)) || freeShippingCoupons.length > 0;
+  const freeShippingReasons: string[] = [];
+  if (freeShippingCoupons.length > 0) {
+    const codes = freeShippingCoupons.map((c) => c.couponCode).join(', ');
+    freeShippingReasons.push(`Free shipping coupon${freeShippingCoupons.length > 1 ? 's' : ''}: ${codes}`);
+  }
+  if (freeShippingActive && freeShippingCoupons.length === 0 && freeByThreshold) {
+    freeShippingReasons.push('Order subtotal over 20,000');
+  }
+
   const formatPrice = (amount: number, currencyCode: string) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -271,6 +289,21 @@ export function CartDropdown({
                     <span className="font-bold">
                       -{formatPrice(cart.totals.discount.amount, cart.totals.discount.currencyCode)}
                     </span>
+                  </div>
+                )}
+                {freeShippingActive && (
+                  <div className="space-y-1 bg-emerald-900/10 border border-emerald-700 rounded-lg p-2">
+                    <div className="flex items-center justify-between text-sm text-emerald-400">
+                      <span className="font-medium">Free shipping active</span>
+                      <span className="text-emerald-300">{shippingAmount === 0 ? '0 Ft' : ''}</span>
+                    </div>
+                    {freeShippingReasons.length > 0 && (
+                      <ul className="list-disc list-inside text-xs text-emerald-300">
+                        {freeShippingReasons.map((reason, idx) => (
+                          <li key={idx}>{reason}</li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
                 )}
                 {cart.totals?.tax && cart.totals.tax.amount > 0 && (

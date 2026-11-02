@@ -31,3 +31,4 @@ export function formatPriceAmount(amount: number, currencyCode: string): string 
   }).format(mainAmount);
 }
 
+
